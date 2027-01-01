@@ -86,3 +86,22 @@ def test__is_venv_activated(
         os.environ["POETRY_ACTIVE"] = poetry_active
 
     assert tester.command._is_venv_activated() is expected
+
+
+@pytest.mark.parametrize("previous", [None, ""])
+def test_failed_shell_allows_retry(
+    tester: CommandTester, mocker: MockerFixture, previous: str | None
+) -> None:
+    if previous is not None:
+        os.environ["POETRY_ACTIVE"] = previous
+    get_shell = mocker.patch(
+        "poetry_plugin_shell.shell.Shell.get", side_effect=RuntimeError("no shell")
+    )
+    with pytest.raises(RuntimeError, match="no shell"):
+        tester.execute()
+
+    assert os.environ.get("POETRY_ACTIVE") == previous
+    get_shell.side_effect = None
+    tester.execute()
+    assert isinstance(tester.command, ShellCommand)
+    get_shell.return_value.activate.assert_called_once_with(tester.command.env)

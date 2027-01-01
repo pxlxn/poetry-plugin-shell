@@ -44,10 +44,16 @@ If a virtual environment does not exist, it will be created.
         env = cast("VirtualEnv", env)
 
         # Setting this to avoid spawning unnecessary nested shells
+        previous = os.environ.get("POETRY_ACTIVE")
         os.environ["POETRY_ACTIVE"] = "1"
-        shell = Shell.get()
-        shell.activate(env)
-        os.environ.pop("POETRY_ACTIVE")
+        try:
+            shell = Shell.get()
+            shell.activate(env)
+        finally:
+            if previous is None:
+                os.environ.pop("POETRY_ACTIVE", None)
+            else:
+                os.environ["POETRY_ACTIVE"] = previous
 
         return 0
 
